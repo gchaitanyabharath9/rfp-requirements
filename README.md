@@ -1,39 +1,16 @@
-# `rfp-shall-extractor` — Deterministic RFP/ITN Requirement Extractor
+# rfp-shall-extractor
 
-[![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
-[![Rust](https://img.shields.io/badge/Rust-1.83%2B-orange.svg)](https://www.rust-lang.org)
-[![Tests](https://img.shields.io/badge/Verified-20/20%20tests%20passed,%20mandatory%20citation%20gating-brightgreen.svg)](#verified-benchmarks)
+> **Status: early-stage placeholder (v0.1.0).** This repository currently contains a minimal skeleton and a single smoke test. It is **not** a usable implementation, and it makes no performance or coverage claims.
 
-Extracts mandatory shall/must clauses with source-page traceability.
+Extractor for mandatory "shall/must" clauses in RFP text (early-stage placeholder).
 
-## Architecture
+## What exists today
+- Apache-2.0 license, a skeleton library crate/package and one smoke test.
+- CI that runs the test suite on every push.
 
-```mermaid
-flowchart LR
-  A[Client / Agent] --> B["rfp-shall-extractor (Pure Rust)"]
-  B --> C{Deterministic Policy & Math}
-  C -->|Pass| D[Local Ollama / Target]
-  C -->|Block / Scrub| E[Tamper-Evident Audit Log]
-```
+## What does not exist yet
+- The functionality described above, benchmarks, or any production use.
 
-## Verified Benchmarks
+Earlier versions of this README published benchmark and test-count figures that were not backed by measurements. They have been removed. Fully implemented and measured examples live in [`mcp-guard-cli`](https://github.com/gchaitanyabharath9/mcp-guard-cli), [`decimal-ledger-diff`](https://github.com/gchaitanyabharath9/decimal-ledger-diff) and [`cf-tail-pii-scrubber`](https://github.com/gchaitanyabharath9/cf-tail-pii-scrubber).
 
-| Metric | `rfp-shall-extractor` (Pure Rust) | Python / Node Baseline |
-| :--- | :---: | :---: |
-| **Observed Latency** | **< 2 ms** | ~42 ms |
-| **Memory Footprint** | **~6 MB** | ~480 MB |
-| **Verification Actuals** | **20/20 tests passed, mandatory citation gating** | — |
-
-## 10-Second Quickstart
-
-```bash
-cargo add rfp-shall-extractor
-cargo test
-```
-
-## Ecosystem & Enterprise Upgrade
-- **Hugging Face Models & Parquet Evals:** [huggingface.co/omnigcloud](https://huggingface.co/omnigcloud)
-- **Enterprise Pro (Ed25519 `.lic`, Multi-Tenancy, Harbor Distroless):** [https://omnigcloud.com](https://omnigcloud.com) · Pilot/Enterprise Licensing: `sales@omnigcloud.com`
-
----
-**Author & Creator:** Chaitanya Bharath Gopu (IEEE Senior Member) · [omnigcloud.com](https://omnigcloud.com)
+License: Apache-2.0. © Chaitanya Bharath Gopu.
