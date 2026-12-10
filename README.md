@@ -1,6 +1,10 @@
 # rfp-requirements
 
 [![ci](https://github.com/gchaitanyabharath9/rfp-requirements/actions/workflows/ci.yml/badge.svg)](https://github.com/gchaitanyabharath9/rfp-requirements/actions/workflows/ci.yml)
+[![crates.io](https://img.shields.io/crates/v/rfp-requirements.svg)](https://crates.io/crates/rfp-requirements)
+[![docs.rs](https://docs.rs/rfp-requirements/badge.svg)](https://docs.rs/rfp-requirements)
+[![license](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
+[![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/gchaitanyabharath9/rfp-requirements/badge)](https://securityscorecards.dev/viewer/?uri=github.com/gchaitanyabharath9/rfp-requirements)
 
 Pull every "shall / must / is required to" sentence out of a plain-text or Markdown RFP, with its section, a stable id, and exact line and byte citations.
 
