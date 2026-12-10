@@ -6,10 +6,10 @@ Pull every "shall / must / is required to" sentence out of a plain-text or Markd
 
 ## Install
 
-Nothing is published to crates.io yet. Install from git (Rust 1.82 or newer):
+Install from crates.io (Rust 1.82 or newer):
 
 ```
-cargo install --locked --git https://github.com/gchaitanyabharath9/rfp-requirements
+cargo install --locked rfp-requirements
 ```
 
 or clone and run with `cargo run -- <file>`.
