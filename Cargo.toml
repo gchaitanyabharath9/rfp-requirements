@@ -1,16 +1,16 @@
 [package]
-name = "rfp-shall-extractor"
+name = "rfp-requirements"
 version = "0.3.0"
 edition = "2021"
 rust-version = "1.82"
 authors = ["Chaitanya Bharath Gopu"]
 license = "Apache-2.0"
-description = "Extract shall/must obligation sentences from plain-text or Markdown RFPs, with exact line and byte citations."
-repository = "https://github.com/gchaitanyabharath9/rfp-shall-extractor"
-homepage = "https://github.com/gchaitanyabharath9/rfp-shall-extractor"
-documentation = "https://docs.rs/rfp-shall-extractor"
+description = "Extract requirements from RFPs: finds shall/must obligation sentences in plain-text or Markdown files, with exact line and byte citations."
+repository = "https://github.com/gchaitanyabharath9/rfp-requirements"
+homepage = "https://github.com/gchaitanyabharath9/rfp-requirements"
+documentation = "https://docs.rs/rfp-requirements"
 readme = "README.md"
-keywords = ["rfp", "govcon", "requirements", "parser", "cli"]
+keywords = ["rfp", "requirements", "procurement", "govcon", "cli"]
 categories = ["text-processing", "command-line-utilities"]
 exclude = ["upgrade-evidence/*"]
 

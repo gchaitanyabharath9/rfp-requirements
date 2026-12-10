@@ -1,11 +1,11 @@
 use std::process::Command;
 
 fn bin() -> Command {
-    Command::new(env!("CARGO_BIN_EXE_rfp-shall-extractor"))
+    Command::new(env!("CARGO_BIN_EXE_rfp-requirements"))
 }
 
 fn temp_file(name: &str, contents: &str) -> std::path::PathBuf {
-    let dir = std::env::temp_dir().join(format!("rfp-shall-extractor-test-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("rfp-requirements-test-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let p = dir.join(name);
     std::fs::write(&p, contents).unwrap();

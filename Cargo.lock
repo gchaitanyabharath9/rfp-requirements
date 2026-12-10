@@ -33,7 +33,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "rfp-shall-extractor"
+name = "rfp-requirements"
 version = "0.3.0"
 dependencies = [
  "serde",

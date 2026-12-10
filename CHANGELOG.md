@@ -9,6 +9,10 @@ the API).
 
 ## [0.3.0] - 2026-12-10
 
+### Changed
+
+- Renamed from `rfp-shall-extractor` to `rfp-requirements` (repository, package). GitHub redirects the old repository URL.
+
 ### Added
 - Stable requirement ids (`id`, `requirement_id`): FNV-1a hash of section and text.
 - Lettered section numbers as headings and list markers: `C.3.2`, `C.3.2.1`, `L-4`.
@@ -43,6 +47,6 @@ the API).
 ### Added
 - Placeholder crate with a smoke test. It did not extract anything.
 
-[Unreleased]: https://github.com/gchaitanyabharath9/rfp-shall-extractor/compare/v0.3.0...HEAD
-[0.3.0]: https://github.com/gchaitanyabharath9/rfp-shall-extractor/releases/tag/v0.3.0
-[0.2.0]: https://github.com/gchaitanyabharath9/rfp-shall-extractor/compare/3f6c7da...6962f4c
+[Unreleased]: https://github.com/gchaitanyabharath9/rfp-requirements/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/gchaitanyabharath9/rfp-requirements/releases/tag/v0.3.0
+[0.2.0]: https://github.com/gchaitanyabharath9/rfp-requirements/compare/3f6c7da...6962f4c

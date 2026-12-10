@@ -1,6 +1,6 @@
-# rfp-shall-extractor
+# rfp-requirements
 
-[![ci](https://github.com/gchaitanyabharath9/rfp-shall-extractor/actions/workflows/ci.yml/badge.svg)](https://github.com/gchaitanyabharath9/rfp-shall-extractor/actions/workflows/ci.yml)
+[![ci](https://github.com/gchaitanyabharath9/rfp-requirements/actions/workflows/ci.yml/badge.svg)](https://github.com/gchaitanyabharath9/rfp-requirements/actions/workflows/ci.yml)
 
 Pull every "shall / must / is required to" sentence out of a plain-text or Markdown RFP, with its section, a stable id, and exact line and byte citations.
 
@@ -9,7 +9,7 @@ Pull every "shall / must / is required to" sentence out of a plain-text or Markd
 Nothing is published to crates.io yet. Install from git (Rust 1.82 or newer):
 
 ```
-cargo install --locked --git https://github.com/gchaitanyabharath9/rfp-shall-extractor
+cargo install --locked --git https://github.com/gchaitanyabharath9/rfp-requirements
 ```
 
 or clone and run with `cargo run -- <file>`.
@@ -17,7 +17,7 @@ or clone and run with `cargo run -- <file>`.
 ## Quick start
 
 ```
-$ rfp-shall-extractor examples/sample-sections.md --format md --dedup --advisory
+$ rfp-requirements examples/sample-sections.md --format md --dedup --advisory
 | ID | Kind | Modal | Text | Section | Lines |
 |---|---|---|---|---|---|
 | REQ-d01695005d6f | Requirement | shall | The contractor shall answer calls within two minutes. | C.3.2 Help Desk | 3; also 10 |
@@ -32,7 +32,7 @@ $ rfp-shall-extractor examples/sample-sections.md --format md --dedup --advisory
 JSON is the default and carries byte offsets:
 
 ```
-$ printf 'Intro.\nThe vendor shall comply.\n' | rfp-shall-extractor - --context 1
+$ printf 'Intro.\nThe vendor shall comply.\n' | rfp-requirements - --context 1
 [
   {
     "id": "REQ-ce3a77e21d25",
@@ -57,7 +57,7 @@ $ printf 'Intro.\nThe vendor shall comply.\n' | rfp-shall-extractor - --context 
 ## Usage
 
 ```
-rfp-shall-extractor <file|-> [options]
+rfp-requirements <file|-> [options]
 
   --format json|csv|markdown  Output format (default: json; 'md' = markdown)
   --will-subjects a,b,c       Subjects for which "the <subject> will" counts
@@ -108,7 +108,7 @@ CRLF input and a leading BOM are handled; offsets stay in bytes.
 ### Library
 
 ```rust
-use rfp_shall_extractor::{extract, extract_ext, to_markdown, ExtraOptions, Options};
+use rfp_requirements::{extract, extract_ext, to_markdown, ExtraOptions, Options};
 
 let text = "C.3.2 Help Desk\nThe contractor shall answer calls.\n";
 let found = extract(text);

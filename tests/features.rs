@@ -1,4 +1,4 @@
-use rfp_shall_extractor::{
+use rfp_requirements::{
     extract, extract_ext, extract_with, requirement_id, to_csv_with_ids, to_json, to_markdown,
     ExtraOptions, Kind, Obligation, Options,
 };

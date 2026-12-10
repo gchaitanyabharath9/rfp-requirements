@@ -1,13 +1,11 @@
 #![forbid(unsafe_code)]
 
-use rfp_shall_extractor::{
-    extract_ext, to_csv_with_ids, to_json, to_markdown, ExtraOptions, Options,
-};
+use rfp_requirements::{extract_ext, to_csv_with_ids, to_json, to_markdown, ExtraOptions, Options};
 use std::io::{Read, Write};
 use std::process::ExitCode;
 
 const USAGE: &str = "\
-Usage: rfp-shall-extractor <file|-> [options]
+Usage: rfp-requirements <file|-> [options]
 
 Extract obligation sentences (shall, must, is/are required to, and
 \"the <subject> will\") from a UTF-8 plain-text or Markdown file.
@@ -55,7 +53,7 @@ fn run() -> Result<(), String> {
                 return Ok(());
             }
             "-V" | "--version" => {
-                println!("rfp-shall-extractor {}", env!("CARGO_PKG_VERSION"));
+                println!("rfp-requirements {}", env!("CARGO_PKG_VERSION"));
                 return Ok(());
             }
             "--format" => {
