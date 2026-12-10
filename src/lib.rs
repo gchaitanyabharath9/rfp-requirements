@@ -231,7 +231,7 @@ fn classify(input: &str, line: Line, opts: &Options) -> LineClass {
         let body_start = content_start + marker_len + (after.len() - body.len());
 
         // Numbered heading: "3.2 Security Requirements", "4. Scope"
-        if is_numeric_marker(&trimmed[..marker_len])
+        if is_section_number(&trimmed[..marker_len])
             && !has_modal
             && !ends_like_sentence
             && body.chars().next().is_some_and(|c| c.is_uppercase())
@@ -293,14 +293,61 @@ fn list_marker_len(s: &str) -> Option<usize> {
         }
         return None;
     }
+    if let Some(n) = alpha_section_len(s) {
+        return Some(n);
+    }
     if b.len() >= 2 && b[0].is_ascii_alphabetic() && b[1] == b'.' && followed_by_space(2) {
         return Some(2);
     }
     None
 }
 
-fn is_numeric_marker(m: &str) -> bool {
-    m.bytes().all(|c| c.is_ascii_digit() || c == b'.')
+/// Length of a lettered section number such as `C.3.2`, `C.3.2.`, `L-4` or
+/// `AB-12.1` at the start of `s`. It must be followed by end of line or by
+/// whitespace and an upper-case letter, so "F-35 aircraft" is not a marker.
+fn alpha_section_len(s: &str) -> Option<usize> {
+    let b = s.as_bytes();
+    let letters = b.iter().take_while(|c| c.is_ascii_uppercase()).count();
+    if !(1..=2).contains(&letters) || !matches!(b.get(letters), Some(b'.' | b'-')) {
+        return None;
+    }
+    let mut i = letters;
+    let mut groups = 0;
+    // One or more separator+digits groups; the first separator may be '-' or '.',
+    // later ones must be '.'.
+    while i < b.len() && (b[i] == b'.' || (b[i] == b'-' && groups == 0)) {
+        let digits = b[i + 1..].iter().take_while(|c| c.is_ascii_digit()).count();
+        if digits == 0 || digits > 3 {
+            break;
+        }
+        i += 1 + digits;
+        groups += 1;
+    }
+    if groups == 0 {
+        return None;
+    }
+    if b.get(i) == Some(&b'.') {
+        i += 1; // trailing period: "C.3."
+    }
+    let rest = &s[i..];
+    if rest.is_empty() {
+        return Some(i);
+    }
+    let body = rest.trim_start_matches([' ', '\t']);
+    if body.len() == rest.len() {
+        return None; // not followed by whitespace
+    }
+    match body.chars().next() {
+        None => Some(i),
+        Some(c) if c.is_uppercase() => Some(i),
+        Some(_) => None,
+    }
+}
+
+/// Whether a list marker is a section number ("3.2", "C.3.2", "L-4") that can
+/// introduce a heading.
+fn is_section_number(m: &str) -> bool {
+    m.bytes().all(|c| c.is_ascii_digit() || c == b'.') || alpha_section_len(m) == Some(m.len())
 }
 
 fn is_enumerator(s: &str) -> bool {
@@ -567,6 +614,13 @@ mod tests {
         assert_eq!(list_marker_len("30 days"), None);
         assert_eq!(list_marker_len("(see attached) x"), None);
         assert_eq!(list_marker_len("-5 degrees"), None);
+        assert_eq!(list_marker_len("C.3.2 Scope"), Some(5));
+        assert_eq!(list_marker_len("C.3.2. Scope"), Some(6));
+        assert_eq!(list_marker_len("L-4 Format"), Some(3));
+        assert_eq!(list_marker_len("AB-12.1 Title"), Some(7));
+        assert_eq!(list_marker_len("F-35 aircraft"), None);
+        assert_eq!(list_marker_len("U.S. law"), None);
+        assert_eq!(list_marker_len("C.3.2x Scope"), None);
     }
 
     #[test]
