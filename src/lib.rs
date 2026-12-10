@@ -438,8 +438,10 @@ fn period_is_not_terminal(text: &str, dot: usize, after: usize) -> bool {
         return false;
     }
     let lower = word.to_ascii_lowercase();
+    let next_opens_sentence = opens_sentence(&text[after..]);
     if ABBREVIATIONS.contains(&lower.as_str()) {
-        return true;
+        // "Acme Inc. The vendor ..." -- a company suffix can end a sentence.
+        return !(COMPANY_SUFFIXES.contains(&lower.as_str()) && next_opens_sentence);
     }
     if (lower == "no" || lower == "nos") && next.is_ascii_digit() {
         return true;
@@ -450,9 +452,54 @@ fn period_is_not_terminal(text: &str, dot: usize, after: usize) -> bool {
             .split('.')
             .all(|p| (1..=3).contains(&p.len()) && p.chars().all(|c| c.is_alphabetic()))
     {
-        return true;
+        // "... in the U.S. The vendor ..." -- a dotted abbreviation ends the
+        // sentence when the next word is a common sentence opener. "e.g." and
+        // "i.e." never end a sentence.
+        return !(next_opens_sentence && lower != "e.g" && lower != "i.e");
     }
     false
+}
+
+/// Abbreviations that often end a sentence ("... supplied by Acme Inc.").
+const COMPANY_SUFFIXES: &[&str] = &["inc", "ltd", "co", "corp"];
+
+/// Capitalised words that usually start a new sentence rather than continue a
+/// proper noun after an abbreviation ("U.S. The" splits, "U.S. Government" does not).
+const SENTENCE_OPENERS: &[&str] = &[
+    "The",
+    "A",
+    "An",
+    "This",
+    "These",
+    "That",
+    "Those",
+    "Each",
+    "Every",
+    "All",
+    "Any",
+    "If",
+    "In",
+    "It",
+    "Its",
+    "Our",
+    "Their",
+    "They",
+    "We",
+    "You",
+    "Such",
+    "Offerors",
+    "Contractors",
+    "Vendors",
+    "Bidders",
+];
+
+/// Whether `rest` (the text after a period) starts with a sentence-opening word.
+fn opens_sentence(rest: &str) -> bool {
+    let rest = rest.trim_start();
+    let word_len = rest
+        .find(|c: char| !c.is_alphabetic())
+        .unwrap_or(rest.len());
+    SENTENCE_OPENERS.contains(&&rest[..word_len])
 }
 
 // ---------------------------------------------------------------- modals

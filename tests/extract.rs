@@ -282,3 +282,22 @@ fn hostile_input_does_not_panic() {
     );
     assert_eq!(r[0].byte_start, 3);
 }
+
+#[test]
+fn dotted_abbreviation_before_sentence_opener_splits() {
+    let input = "Goods shall be made in the U.S. The vendor shall certify origin. \
+                 Parts must ship from Acme Inc. The offeror must list suppliers. \
+                 Use approved media, e.g. The Standard Kit, as the contractor must.";
+    let r = check(input);
+    let texts: Vec<&str> = r.iter().map(|o| o.text.as_str()).collect();
+    assert_eq!(
+        texts,
+        vec![
+            "Goods shall be made in the U.S.",
+            "The vendor shall certify origin.",
+            "Parts must ship from Acme Inc.",
+            "The offeror must list suppliers.",
+            "Use approved media, e.g. The Standard Kit, as the contractor must.",
+        ]
+    );
+}
