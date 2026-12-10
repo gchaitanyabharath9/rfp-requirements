@@ -8,18 +8,36 @@
 
 use serde::Serialize;
 
-/// Whether an obligation requires or forbids something.
+/// What an obligation sentence asks for.
+///
+/// `Recommendation` and `Permission` are only produced when
+/// [`ExtraOptions::advisory`] is enabled.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[non_exhaustive]
 pub enum Kind {
+    /// Something that must be done ("shall", "must", "is required to").
     Requirement,
+    /// Something that must not be done ("shall not", "must not", "will not",
+    /// and "may not" when advisory classification is on).
     Prohibition,
+    /// Something that is recommended ("should", "should not"). Opt-in.
+    Recommendation,
+    /// Something that is allowed ("may"). Opt-in.
+    Permission,
 }
 
 impl Kind {
+    /// The variant name as used in CSV, Markdown and JSON output.
+    ///
+    /// ```
+    /// assert_eq!(rfp_shall_extractor::Kind::Prohibition.as_str(), "Prohibition");
+    /// ```
     pub fn as_str(self) -> &'static str {
         match self {
             Kind::Requirement => "Requirement",
             Kind::Prohibition => "Prohibition",
+            Kind::Recommendation => "Recommendation",
+            Kind::Permission => "Permission",
         }
     }
 }
@@ -27,8 +45,11 @@ impl Kind {
 /// One obligation sentence found in the input.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct Obligation {
+    /// Stable requirement id; see [`requirement_id`].
+    pub id: String,
     /// Sentence text with whitespace runs collapsed to single spaces.
     pub text: String,
+    /// Requirement, prohibition, or (opt-in) recommendation / permission.
     pub kind: Kind,
     /// The matched modal in lower case, e.g. `"shall not"`.
     pub modal: String,
@@ -41,6 +62,39 @@ pub struct Obligation {
     /// Byte offset one past the sentence end in the original input.
     pub byte_end: usize,
     /// Nearest preceding section heading, if any.
+    pub section: Option<String>,
+    /// Surrounding lines, when [`ExtraOptions::context_lines`] is above zero.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub context: Option<Context>,
+    /// Other places with the same sentence text, when
+    /// [`ExtraOptions::dedup`] is on. Empty otherwise.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub also_at: Vec<Location>,
+}
+
+/// Lines around an obligation, without their line terminators.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Context {
+    /// Up to N lines before `line_start`, in document order.
+    pub before: Vec<String>,
+    /// Up to N lines after `line_end`, in document order.
+    pub after: Vec<String>,
+}
+
+/// Another occurrence of a de-duplicated obligation.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Location {
+    /// Requirement id of this occurrence (differs when the section differs).
+    pub id: String,
+    /// 1-based line of the first byte of the occurrence.
+    pub line_start: usize,
+    /// 1-based line of the last byte of the occurrence.
+    pub line_end: usize,
+    /// Byte offset of the occurrence start in the original input.
+    pub byte_start: usize,
+    /// Byte offset one past the occurrence end in the original input.
+    pub byte_end: usize,
+    /// Nearest preceding section heading of the occurrence, if any.
     pub section: Option<String>,
 }
 
@@ -60,13 +114,69 @@ impl Default for Options {
     }
 }
 
+/// Optional behaviour, all off by default.
+///
+/// ```
+/// let mut extra = rfp_shall_extractor::ExtraOptions::default();
+/// extra.advisory = true;
+/// extra.context_lines = 1;
+/// extra.dedup = true;
+/// ```
+#[derive(Debug, Clone, Default)]
+#[non_exhaustive]
+pub struct ExtraOptions {
+    /// Also report "should" / "should not" as [`Kind::Recommendation`],
+    /// "may" as [`Kind::Permission`] and "may not" as [`Kind::Prohibition`].
+    /// Only used when a sentence has no shall/must/required/will modal.
+    /// Capitalised "May" is skipped (it is often the month); "MAY" counts.
+    pub advisory: bool,
+    /// Number of lines of context to attach before and after each result.
+    pub context_lines: usize,
+    /// Report each distinct sentence text once; later occurrences are listed
+    /// in [`Obligation::also_at`] of the first one.
+    pub dedup: bool,
+}
+
 /// Extract obligations using default options.
+///
+/// ```
+/// let found = rfp_shall_extractor::extract("# Scope\nThe vendor shall comply.\n");
+/// assert_eq!(found.len(), 1);
+/// assert_eq!(found[0].modal, "shall");
+/// assert_eq!(found[0].section.as_deref(), Some("Scope"));
+/// assert_eq!((found[0].byte_start, found[0].byte_end), (8, 32));
+/// ```
 pub fn extract(input: &str) -> Vec<Obligation> {
     extract_with(input, &Options::default())
 }
 
 /// Extract obligations using the given options.
+///
+/// ```
+/// use rfp_shall_extractor::{extract_with, Options};
+/// let opts = Options { will_subjects: vec!["agency".into()] };
+/// let found = extract_with("The agency will pay invoices.", &opts);
+/// assert_eq!(found[0].modal, "will");
+/// ```
 pub fn extract_with(input: &str, opts: &Options) -> Vec<Obligation> {
+    extract_ext(input, opts, &ExtraOptions::default())
+}
+
+/// Extract obligations with options and optional behaviour.
+///
+/// ```
+/// use rfp_shall_extractor::{extract_ext, ExtraOptions, Kind, Options};
+/// let input = "# A\nThe vendor shall log calls.\nThe vendor may use email.\n\n\
+///              Section B\nThe vendor shall log calls.\n";
+/// let mut extra = ExtraOptions::default();
+/// extra.advisory = true;
+/// extra.dedup = true;
+/// let found = extract_ext(input, &Options::default(), &extra);
+/// assert_eq!(found.len(), 2);
+/// assert_eq!(found[0].also_at[0].section.as_deref(), Some("Section B"));
+/// assert_eq!(found[1].kind, Kind::Permission);
+/// ```
+pub fn extract_ext(input: &str, opts: &Options, extra: &ExtraOptions) -> Vec<Obligation> {
     let lines = split_lines(input);
     let line_starts: Vec<usize> = lines.iter().map(|l| l.start).collect();
     let mut out = Vec::new();
@@ -75,36 +185,172 @@ pub fn extract_with(input: &str, opts: &Options) -> Vec<Obligation> {
         let text = &input[block.start..block.end];
         for (s, e) in split_sentences(text) {
             let span = &text[s..e];
-            if let Some((kind, modal)) = find_modal(span, opts) {
+            let found = find_modal(span, opts).or_else(|| {
+                if extra.advisory {
+                    find_advisory(span)
+                } else {
+                    None
+                }
+            });
+            if let Some((kind, modal)) = found {
                 let byte_start = block.start + s;
                 let byte_end = block.start + e;
+                let text = normalize_ws(span);
+                let line_start = line_of(&line_starts, byte_start);
+                let line_end = line_of(&line_starts, byte_end - 1);
+                let context = (extra.context_lines > 0)
+                    .then(|| context_for(input, &lines, line_start, line_end, extra.context_lines));
                 out.push(Obligation {
-                    text: normalize_ws(span),
+                    id: requirement_id(block.section.as_deref(), &text),
+                    text,
                     kind,
                     modal: modal.to_string(),
-                    line_start: line_of(&line_starts, byte_start),
-                    line_end: line_of(&line_starts, byte_end - 1),
+                    line_start,
+                    line_end,
                     byte_start,
                     byte_end,
                     section: block.section.clone(),
+                    context,
+                    also_at: Vec::new(),
                 });
             }
+        }
+    }
+    if extra.dedup {
+        out = dedup(out);
+    }
+    out
+}
+
+/// Stable requirement id for a sentence: `REQ-` followed by 12 lower-case
+/// hex digits of a 64-bit FNV-1a hash of the section heading and the
+/// whitespace-normalised sentence text.
+///
+/// The id does not depend on the position in the file, so it survives edits
+/// elsewhere in the document. It changes when the sentence text or its
+/// section heading changes. Identical sentences under the same heading get
+/// the same id.
+///
+/// ```
+/// let found = rfp_shall_extractor::extract("# Scope\nThe vendor shall comply.\n");
+/// assert_eq!(
+///     found[0].id,
+///     rfp_shall_extractor::requirement_id(Some("Scope"), "The vendor shall comply.")
+/// );
+/// assert!(found[0].id.starts_with("REQ-") && found[0].id.len() == 16);
+/// ```
+pub fn requirement_id(section: Option<&str>, text: &str) -> String {
+    const OFFSET: u64 = 0xcbf2_9ce4_8422_2325;
+    const PRIME: u64 = 0x0000_0100_0000_01b3;
+    let mut h = OFFSET;
+    let section_bytes = section.unwrap_or("").bytes();
+    // 0x1f (unit separator) keeps ("ab", "c") apart from ("a", "bc").
+    for b in section_bytes.chain([0x1f]).chain(text.bytes()) {
+        h ^= u64::from(b);
+        h = h.wrapping_mul(PRIME);
+    }
+    format!("REQ-{:012x}", h >> 16)
+}
+
+fn context_for(
+    input: &str,
+    lines: &[Line],
+    line_start: usize,
+    line_end: usize,
+    n: usize,
+) -> Context {
+    let text = |l: &Line| {
+        input[l.start..l.end]
+            .strip_prefix('\u{feff}')
+            .unwrap_or(&input[l.start..l.end])
+            .to_string()
+    };
+    let first = (line_start - 1).saturating_sub(n);
+    let last = (line_end + n).min(lines.len());
+    Context {
+        before: lines[first..line_start - 1].iter().map(text).collect(),
+        after: lines[line_end.min(last)..last].iter().map(text).collect(),
+    }
+}
+
+fn dedup(items: Vec<Obligation>) -> Vec<Obligation> {
+    let mut out: Vec<Obligation> = Vec::with_capacity(items.len());
+    let mut first: std::collections::HashMap<String, usize> = std::collections::HashMap::new();
+    for o in items {
+        if let Some(&i) = first.get(&o.text) {
+            out[i].also_at.push(Location {
+                id: o.id,
+                line_start: o.line_start,
+                line_end: o.line_end,
+                byte_start: o.byte_start,
+                byte_end: o.byte_end,
+                section: o.section,
+            });
+        } else {
+            first.insert(o.text.clone(), out.len());
+            out.push(o);
         }
     }
     out
 }
 
 /// Render results as pretty-printed JSON (an array of objects).
+///
+/// `context` and `also_at` are only present when they have content.
+///
+/// ```
+/// let found = rfp_shall_extractor::extract("The vendor must not resell data.");
+/// let json = rfp_shall_extractor::to_json(&found);
+/// assert!(json.contains("\"kind\": \"Prohibition\""));
+/// ```
 pub fn to_json(items: &[Obligation]) -> String {
     serde_json::to_string_pretty(items).expect("serializing plain structs cannot fail")
 }
 
 /// Render results as RFC 4180 CSV with a header row and CRLF line endings.
+///
+/// Columns: `text,kind,modal,line_start,line_end,byte_start,byte_end,section`.
+/// See [`to_csv_with_ids`] for the id and duplicate-location columns.
+///
+/// ```
+/// let found = rfp_shall_extractor::extract("The vendor shall comply.");
+/// let csv = rfp_shall_extractor::to_csv(&found);
+/// assert!(csv.ends_with("The vendor shall comply.,Requirement,shall,1,1,0,24,\r\n"));
+/// ```
 pub fn to_csv(items: &[Obligation]) -> String {
-    let mut out =
-        String::from("text,kind,modal,line_start,line_end,byte_start,byte_end,section\r\n");
+    csv_impl(items, false, false)
+}
+
+/// Render results as CSV with an `id` column first and, if `also_at_column`
+/// is true, an `also_at` column last listing duplicate locations as line
+/// ranges separated by `;` (for example `12;20-21`).
+///
+/// ```
+/// let found = rfp_shall_extractor::extract("The vendor shall comply.");
+/// let csv = rfp_shall_extractor::to_csv_with_ids(&found, false);
+/// assert!(csv.starts_with("id,text,kind,"));
+/// assert!(csv.contains(&found[0].id));
+/// ```
+pub fn to_csv_with_ids(items: &[Obligation], also_at_column: bool) -> String {
+    csv_impl(items, true, also_at_column)
+}
+
+fn csv_impl(items: &[Obligation], id: bool, also_at: bool) -> String {
+    let mut out = String::new();
+    if id {
+        out.push_str("id,");
+    }
+    out.push_str("text,kind,modal,line_start,line_end,byte_start,byte_end,section");
+    if also_at {
+        out.push_str(",also_at");
+    }
+    out.push_str("\r\n");
     for o in items {
-        let fields = [
+        let mut fields = Vec::with_capacity(10);
+        if id {
+            fields.push(csv_field(&o.id));
+        }
+        fields.extend([
             csv_field(&o.text),
             o.kind.as_str().to_string(),
             csv_field(&o.modal),
@@ -113,11 +359,81 @@ pub fn to_csv(items: &[Obligation]) -> String {
             o.byte_start.to_string(),
             o.byte_end.to_string(),
             csv_field(o.section.as_deref().unwrap_or("")),
-        ];
+        ]);
+        if also_at {
+            let locs: Vec<String> = o
+                .also_at
+                .iter()
+                .map(|l| line_range(l.line_start, l.line_end))
+                .collect();
+            fields.push(csv_field(&locs.join(";")));
+        }
         out.push_str(&fields.join(","));
         out.push_str("\r\n");
     }
     out
+}
+
+/// Render results as a Markdown (GitHub-flavoured) table with columns
+/// ID, Kind, Modal, Text, Section and Lines. Pipes and backslashes in cells
+/// are escaped. Duplicate locations are appended to the Lines cell.
+///
+/// ```
+/// let found = rfp_shall_extractor::extract("# Scope\nThe vendor shall comply.\n");
+/// let md = rfp_shall_extractor::to_markdown(&found);
+/// assert!(md.starts_with("| ID | Kind | Modal | Text | Section | Lines |\n"));
+/// assert!(md.contains("| Requirement | shall | The vendor shall comply. | Scope | 2 |"));
+/// ```
+pub fn to_markdown(items: &[Obligation]) -> String {
+    let mut out =
+        String::from("| ID | Kind | Modal | Text | Section | Lines |\n|---|---|---|---|---|---|\n");
+    for o in items {
+        let mut lines = line_range(o.line_start, o.line_end);
+        if !o.also_at.is_empty() {
+            let more: Vec<String> = o
+                .also_at
+                .iter()
+                .map(|l| line_range(l.line_start, l.line_end))
+                .collect();
+            lines.push_str("; also ");
+            lines.push_str(&more.join(", "));
+        }
+        let cells = [
+            md_cell(&o.id),
+            o.kind.as_str().to_string(),
+            md_cell(&o.modal),
+            md_cell(&o.text),
+            md_cell(o.section.as_deref().unwrap_or("")),
+            lines,
+        ];
+        out.push_str("| ");
+        out.push_str(&cells.join(" | "));
+        out.push_str(" |\n");
+    }
+    out
+}
+
+fn md_cell(s: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    for c in s.chars() {
+        match c {
+            '\\' | '|' => {
+                out.push('\\');
+                out.push(c);
+            }
+            '\r' | '\n' => out.push(' '),
+            _ => out.push(c),
+        }
+    }
+    out
+}
+
+fn line_range(start: usize, end: usize) -> String {
+    if start == end {
+        start.to_string()
+    } else {
+        format!("{start}-{end}")
+    }
 }
 
 fn csv_field(s: &str) -> String {
@@ -594,6 +910,33 @@ fn find_modal(s: &str, opts: &Options) -> Option<(Kind, &'static str)> {
                 (Kind::Prohibition, "will not")
             } else {
                 (Kind::Requirement, "will")
+            });
+        }
+    }
+    None
+}
+
+/// Find the first "should" / "may" modal in `s` (opt-in advisory forms).
+fn find_advisory(s: &str) -> Option<(Kind, &'static str)> {
+    let words: Vec<&str> = s
+        .split(|c: char| !c.is_alphanumeric())
+        .filter(|w| !w.is_empty())
+        .collect();
+    let not_at = |i: usize| words.get(i).is_some_and(|x| x.eq_ignore_ascii_case("not"));
+    for (i, w) in words.iter().enumerate() {
+        if w.eq_ignore_ascii_case("should") {
+            return Some(if not_at(i + 1) {
+                (Kind::Recommendation, "should not")
+            } else {
+                (Kind::Recommendation, "should")
+            });
+        }
+        // "May" is skipped: it is often the month.
+        if *w == "may" || *w == "MAY" {
+            return Some(if not_at(i + 1) {
+                (Kind::Prohibition, "may not")
+            } else {
+                (Kind::Permission, "may")
             });
         }
     }
