@@ -3,7 +3,22 @@
 //!
 //! All offsets are byte offsets into the original input, so for every result
 //! `&input[byte_start..byte_end]` is the exact original span of the sentence.
+//!
+//! ```
+//! let input = "C.3.2 Help Desk\nThe contractor shall answer calls.\n";
+//! for o in rfp_shall_extractor::extract(input) {
+//!     assert_eq!(&input[o.byte_start..o.byte_end], "The contractor shall answer calls.");
+//!     assert_eq!(o.section.as_deref(), Some("C.3.2 Help Desk"));
+//!     assert_eq!(o.line_start, 2);
+//! }
+//! ```
+//!
+//! Optional behaviour (should/may classification, context lines,
+//! de-duplication) is enabled through [`ExtraOptions`] and [`extract_ext`].
+//! Results can be rendered with [`to_json`], [`to_csv`], [`to_csv_with_ids`]
+//! and [`to_markdown`].
 
+#![warn(missing_docs)]
 #![forbid(unsafe_code)]
 
 use serde::Serialize;
@@ -101,7 +116,7 @@ pub struct Location {
 /// Extraction settings.
 #[derive(Debug, Clone)]
 pub struct Options {
-    /// Subjects for which "the <subject> will" counts as an obligation.
+    /// Subjects for which `"the <subject> will"` counts as an obligation.
     /// Compared case-insensitively. Default: contractor, offeror, vendor.
     pub will_subjects: Vec<String>,
 }
