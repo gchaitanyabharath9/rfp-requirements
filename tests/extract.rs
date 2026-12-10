@@ -282,3 +282,66 @@ fn hostile_input_does_not_panic() {
     );
     assert_eq!(r[0].byte_start, 3);
 }
+
+#[test]
+fn dotted_abbreviation_before_sentence_opener_splits() {
+    let input = "Goods shall be made in the U.S. The vendor shall certify origin. \
+                 Parts must ship from Acme Inc. The offeror must list suppliers. \
+                 Use approved media, e.g. The Standard Kit, as the contractor must.";
+    let r = check(input);
+    let texts: Vec<&str> = r.iter().map(|o| o.text.as_str()).collect();
+    assert_eq!(
+        texts,
+        vec![
+            "Goods shall be made in the U.S.",
+            "The vendor shall certify origin.",
+            "Parts must ship from Acme Inc.",
+            "The offeror must list suppliers.",
+            "Use approved media, e.g. The Standard Kit, as the contractor must.",
+        ]
+    );
+}
+
+#[test]
+fn lettered_section_numbers() {
+    let input = "C.3.2 Performance Requirements\n\
+                 The contractor shall staff the help desk.\n\
+                 C.3.2.1 The contractor must log every call.\n\
+                 \n\
+                 L-4 Proposal Format\n\
+                 Offerors are required to use 12-point type.\n\
+                 L-4.1 The offeror shall number every page.\n\
+                 F-35 aircraft shall be serviced on site.\n";
+    let r = check(input);
+    let got: Vec<(&str, Option<&str>)> = r
+        .iter()
+        .map(|o| (o.text.as_str(), o.section.as_deref()))
+        .collect();
+    assert_eq!(
+        got,
+        vec![
+            (
+                "The contractor shall staff the help desk.",
+                Some("C.3.2 Performance Requirements")
+            ),
+            // The section number is a list marker and is left out of the span.
+            (
+                "The contractor must log every call.",
+                Some("C.3.2 Performance Requirements")
+            ),
+            (
+                "Offerors are required to use 12-point type.",
+                Some("L-4 Proposal Format")
+            ),
+            (
+                "The offeror shall number every page.",
+                Some("L-4 Proposal Format")
+            ),
+            // "F-35 aircraft" is not a section number: lower-case word follows.
+            (
+                "F-35 aircraft shall be serviced on site.",
+                Some("L-4 Proposal Format")
+            ),
+        ]
+    );
+}

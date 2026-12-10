@@ -1,0 +1,45 @@
+# Changelog
+
+All notable changes to this project are documented here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow
+[Semantic Versioning](https://semver.org/) (pre-1.0: minor versions may break
+the API).
+
+## [Unreleased]
+
+### Added
+- Stable requirement ids (`id`, `requirement_id`): FNV-1a hash of section and text.
+- Lettered section numbers as headings and list markers: `C.3.2`, `C.3.2.1`, `L-4`.
+- Opt-in `should` / `may` classification (`--advisory`, `ExtraOptions::advisory`)
+  as `Recommendation`, `Permission`, and `may not` as `Prohibition`.
+- `--context N` (JSON) / `ExtraOptions::context_lines`.
+- `--dedup` / `ExtraOptions::dedup`: one result per distinct sentence, other
+  locations in `also_at`.
+- Markdown table output (`--format markdown`, `to_markdown`) and
+  `to_csv_with_ids`.
+- `extract_ext` entry point; API docs with doctests; 10,000-input
+  pseudo-random test; CI on Linux, Windows, macOS, MSRV 1.82 and `cargo doc`.
+
+### Changed
+- "... in the U.S. The vendor ..." now splits into two sentences.
+- CLI CSV output starts with an `id` column. Library `to_csv` is unchanged.
+- `Kind` has two new variants and is `#[non_exhaustive]`; `Obligation` has new
+  fields (`id`, `context`, `also_at`).
+
+## [0.2.0] - 2026-12-10
+
+### Added
+- First working implementation, replacing the 0.1.0 placeholder skeleton:
+  obligation extraction (`shall`, `must`, `is/are required to`, `will` for
+  configured subjects, and negated forms) with exact byte and line
+  citations, nearest-heading sections, abbreviation-aware sentence
+  splitting, list-item handling, CRLF and BOM support.
+- CLI with JSON and CSV output; sample RFP; README with limitations.
+
+## [0.1.0] - 2026-12-06
+
+### Added
+- Placeholder crate with a smoke test. It did not extract anything.
+
+[Unreleased]: https://github.com/gchaitanyabharath9/rfp-shall-extractor/compare/6962f4c...HEAD
+[0.2.0]: https://github.com/gchaitanyabharath9/rfp-shall-extractor/compare/3f6c7da...6962f4c
