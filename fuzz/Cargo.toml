@@ -1,0 +1,23 @@
+[package]
+name = "rfp-requirements-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2021"
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4.13"
+rfp-requirements = { path = ".." }
+
+# Not part of the parent package or its workspace.
+[workspace]
+members = ["."]
+
+[[bin]]
+name = "extract"
+path = "fuzz_targets/extract.rs"
+test = false
+doc = false
+bench = false
