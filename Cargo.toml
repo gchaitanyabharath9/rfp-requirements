@@ -2,12 +2,17 @@
 name = "rfp-shall-extractor"
 version = "0.2.0"
 edition = "2021"
+rust-version = "1.82"
 authors = ["Chaitanya Bharath Gopu"]
 license = "Apache-2.0"
 description = "Extract shall/must obligation sentences from plain-text or Markdown RFPs, with exact line and byte citations."
 repository = "https://github.com/gchaitanyabharath9/rfp-shall-extractor"
+homepage = "https://github.com/gchaitanyabharath9/rfp-shall-extractor"
+documentation = "https://docs.rs/rfp-shall-extractor"
+readme = "README.md"
 keywords = ["rfp", "govcon", "requirements", "parser", "cli"]
 categories = ["text-processing", "command-line-utilities"]
+exclude = ["upgrade-evidence/*"]
 
 [dependencies]
 serde = { version = "1", features = ["derive"] }
