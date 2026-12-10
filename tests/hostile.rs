@@ -3,7 +3,7 @@
 //! to every public entry point and checks that nothing panics and that the
 //! citation invariants hold.
 
-use rfp_shall_extractor::{
+use rfp_requirements::{
     extract, extract_ext, extract_with, requirement_id, to_csv, to_csv_with_ids, to_json,
     to_markdown, ExtraOptions, Obligation, Options,
 };
@@ -277,7 +277,7 @@ fn cli_survives_pseudo_random_stdin() {
             &["-", "--format", "csv", "--dedup"][..],
             &["-", "--format", "markdown"][..],
         ] {
-            let mut child = Command::new(env!("CARGO_BIN_EXE_rfp-shall-extractor"))
+            let mut child = Command::new(env!("CARGO_BIN_EXE_rfp-requirements"))
                 .args(args)
                 .stdin(Stdio::piped())
                 .stdout(Stdio::piped())

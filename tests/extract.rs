@@ -1,4 +1,4 @@
-use rfp_shall_extractor::{extract, extract_with, to_csv, to_json, Kind, Obligation, Options};
+use rfp_requirements::{extract, extract_with, to_csv, to_json, Kind, Obligation, Options};
 
 /// Every result must cite an exact span of the input whose normalized text is `text`.
 fn check(input: &str) -> Vec<Obligation> {

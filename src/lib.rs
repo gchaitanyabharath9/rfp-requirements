@@ -6,7 +6,7 @@
 //!
 //! ```
 //! let input = "C.3.2 Help Desk\nThe contractor shall answer calls.\n";
-//! for o in rfp_shall_extractor::extract(input) {
+//! for o in rfp_requirements::extract(input) {
 //!     assert_eq!(&input[o.byte_start..o.byte_end], "The contractor shall answer calls.");
 //!     assert_eq!(o.section.as_deref(), Some("C.3.2 Help Desk"));
 //!     assert_eq!(o.line_start, 2);
@@ -45,7 +45,7 @@ impl Kind {
     /// The variant name as used in CSV, Markdown and JSON output.
     ///
     /// ```
-    /// assert_eq!(rfp_shall_extractor::Kind::Prohibition.as_str(), "Prohibition");
+    /// assert_eq!(rfp_requirements::Kind::Prohibition.as_str(), "Prohibition");
     /// ```
     pub fn as_str(self) -> &'static str {
         match self {
@@ -132,7 +132,7 @@ impl Default for Options {
 /// Optional behaviour, all off by default.
 ///
 /// ```
-/// let mut extra = rfp_shall_extractor::ExtraOptions::default();
+/// let mut extra = rfp_requirements::ExtraOptions::default();
 /// extra.advisory = true;
 /// extra.context_lines = 1;
 /// extra.dedup = true;
@@ -155,7 +155,7 @@ pub struct ExtraOptions {
 /// Extract obligations using default options.
 ///
 /// ```
-/// let found = rfp_shall_extractor::extract("# Scope\nThe vendor shall comply.\n");
+/// let found = rfp_requirements::extract("# Scope\nThe vendor shall comply.\n");
 /// assert_eq!(found.len(), 1);
 /// assert_eq!(found[0].modal, "shall");
 /// assert_eq!(found[0].section.as_deref(), Some("Scope"));
@@ -168,7 +168,7 @@ pub fn extract(input: &str) -> Vec<Obligation> {
 /// Extract obligations using the given options.
 ///
 /// ```
-/// use rfp_shall_extractor::{extract_with, Options};
+/// use rfp_requirements::{extract_with, Options};
 /// let opts = Options { will_subjects: vec!["agency".into()] };
 /// let found = extract_with("The agency will pay invoices.", &opts);
 /// assert_eq!(found[0].modal, "will");
@@ -180,7 +180,7 @@ pub fn extract_with(input: &str, opts: &Options) -> Vec<Obligation> {
 /// Extract obligations with options and optional behaviour.
 ///
 /// ```
-/// use rfp_shall_extractor::{extract_ext, ExtraOptions, Kind, Options};
+/// use rfp_requirements::{extract_ext, ExtraOptions, Kind, Options};
 /// let input = "# A\nThe vendor shall log calls.\nThe vendor may use email.\n\n\
 ///              Section B\nThe vendor shall log calls.\n";
 /// let mut extra = ExtraOptions::default();
@@ -247,10 +247,10 @@ pub fn extract_ext(input: &str, opts: &Options, extra: &ExtraOptions) -> Vec<Obl
 /// the same id.
 ///
 /// ```
-/// let found = rfp_shall_extractor::extract("# Scope\nThe vendor shall comply.\n");
+/// let found = rfp_requirements::extract("# Scope\nThe vendor shall comply.\n");
 /// assert_eq!(
 ///     found[0].id,
-///     rfp_shall_extractor::requirement_id(Some("Scope"), "The vendor shall comply.")
+///     rfp_requirements::requirement_id(Some("Scope"), "The vendor shall comply.")
 /// );
 /// assert!(found[0].id.starts_with("REQ-") && found[0].id.len() == 16);
 /// ```
@@ -314,8 +314,8 @@ fn dedup(items: Vec<Obligation>) -> Vec<Obligation> {
 /// `context` and `also_at` are only present when they have content.
 ///
 /// ```
-/// let found = rfp_shall_extractor::extract("The vendor must not resell data.");
-/// let json = rfp_shall_extractor::to_json(&found);
+/// let found = rfp_requirements::extract("The vendor must not resell data.");
+/// let json = rfp_requirements::to_json(&found);
 /// assert!(json.contains("\"kind\": \"Prohibition\""));
 /// ```
 pub fn to_json(items: &[Obligation]) -> String {
@@ -328,8 +328,8 @@ pub fn to_json(items: &[Obligation]) -> String {
 /// See [`to_csv_with_ids`] for the id and duplicate-location columns.
 ///
 /// ```
-/// let found = rfp_shall_extractor::extract("The vendor shall comply.");
-/// let csv = rfp_shall_extractor::to_csv(&found);
+/// let found = rfp_requirements::extract("The vendor shall comply.");
+/// let csv = rfp_requirements::to_csv(&found);
 /// assert!(csv.ends_with("The vendor shall comply.,Requirement,shall,1,1,0,24,\r\n"));
 /// ```
 pub fn to_csv(items: &[Obligation]) -> String {
@@ -341,8 +341,8 @@ pub fn to_csv(items: &[Obligation]) -> String {
 /// ranges separated by `;` (for example `12;20-21`).
 ///
 /// ```
-/// let found = rfp_shall_extractor::extract("The vendor shall comply.");
-/// let csv = rfp_shall_extractor::to_csv_with_ids(&found, false);
+/// let found = rfp_requirements::extract("The vendor shall comply.");
+/// let csv = rfp_requirements::to_csv_with_ids(&found, false);
 /// assert!(csv.starts_with("id,text,kind,"));
 /// assert!(csv.contains(&found[0].id));
 /// ```
@@ -394,8 +394,8 @@ fn csv_impl(items: &[Obligation], id: bool, also_at: bool) -> String {
 /// are escaped. Duplicate locations are appended to the Lines cell.
 ///
 /// ```
-/// let found = rfp_shall_extractor::extract("# Scope\nThe vendor shall comply.\n");
-/// let md = rfp_shall_extractor::to_markdown(&found);
+/// let found = rfp_requirements::extract("# Scope\nThe vendor shall comply.\n");
+/// let md = rfp_requirements::to_markdown(&found);
 /// assert!(md.starts_with("| ID | Kind | Modal | Text | Section | Lines |\n"));
 /// assert!(md.contains("| Requirement | shall | The vendor shall comply. | Scope | 2 |"));
 /// ```
