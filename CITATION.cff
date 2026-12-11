@@ -3,8 +3,8 @@ message: "If you use this software, please cite it as below."
 type: software
 title: "rfp-requirements"
 abstract: "Extract shall/must obligation sentences from plain-text or Markdown RFPs, with exact line and byte citations."
-version: "0.3.0"
-date-released: "2026-12-10"
+version: "0.3.1"
+date-released: "2026-12-18"
 license: Apache-2.0
 repository-code: "https://github.com/gchaitanyabharath9/rfp-requirements"
 keywords:
