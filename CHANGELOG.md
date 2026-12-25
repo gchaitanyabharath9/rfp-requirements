@@ -7,17 +7,17 @@ the API).
 
 ## [Unreleased]
 
-### Security
-
-- CSV output prefixes a `'` to fields that a spreadsheet would run as a formula (#8). A program that reads the CSV sees the extra character on those fields.
-
 ### Added
 
 - CI: CodeQL analysis of the Rust code on pull requests, pushes to main and weekly.
 
 ## [0.3.1] - 2026-12-24
 
-No change to the library or its behavior; you can skip this release if you are on 0.3.0.
+Upgrade if you open the CSV output in a spreadsheet.
+
+### Security
+
+- CSV output prefixes a `'` to fields that a spreadsheet would run as a formula (#8). A program that reads the CSV sees the extra character on those fields.
 
 ### Changed
 
