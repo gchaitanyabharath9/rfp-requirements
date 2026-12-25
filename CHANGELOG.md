@@ -7,6 +7,10 @@ the API).
 
 ## [Unreleased]
 
+### Security
+
+- CSV output prefixes a `'` to fields that a spreadsheet would run as a formula (#8). A program that reads the CSV sees the extra character on those fields.
+
 ### Added
 
 - CI: CodeQL analysis of the Rust code on pull requests, pushes to main and weekly.

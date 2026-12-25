@@ -221,3 +221,18 @@ fn extract_with_matches_extract_ext_defaults() {
         extract_ext(input, &Options::default(), &ExtraOptions::default())
     );
 }
+
+#[test]
+fn csv_guards_formula_like_fields() {
+    let input = "# =Scope\n=HYPERLINK(\"x\") shall be shown.\n\n@SUM(A1) must be filed.\n\nThe vendor shall add =1.\n";
+    let found = check(input, &ExtraOptions::default());
+    let csv = to_csv_with_ids(&found, false);
+    assert!(
+        csv.contains("\"'=HYPERLINK(\"\"x\"\") shall be shown.\""),
+        "{csv}"
+    );
+    assert!(csv.contains(",'@SUM(A1) must be filed.,"), "{csv}");
+    assert!(csv.contains(",The vendor shall add =1.,"), "{csv}");
+    assert!(csv.contains(",'=Scope\r\n"), "{csv}");
+    assert!(to_json(&found).contains("\"@SUM(A1) must be filed.\""));
+}
