@@ -107,6 +107,8 @@ Headings: Markdown `#`..`######`; numbered (`3.2 Security Requirements`) and let
 
 Output formats: JSON (default), CSV (RFC 4180, CRLF; CLI adds an `id` column first and, with `--dedup`, an `also_at` column of line ranges), Markdown table (pipes and backslashes escaped).
 
+In CSV, a field starting with `=`, `+`, `-`, `@`, a tab or a carriage return (or the full-width forms of the first four) is written with a leading `'`, so a spreadsheet shows it as text rather than running it. Use JSON if you need the text exactly as it appears in the input.
+
 CRLF input and a leading BOM are handled; offsets stay in bytes.
 
 ### Library
@@ -135,7 +137,7 @@ API docs: `cargo doc --open`.
 - `--dedup` compares the whitespace-normalised text exactly (case and punctuation count).
 - Ids are equal for identical sentences under the same heading.
 - Markdown tables, code blocks, setext headings and block quotes get no special handling. Lone `\r` is not a line break.
-- CSV fields are not escaped against spreadsheet formula injection.
+- The CSV formula guard looks at the start of each field. A spreadsheet set to split on `;` may still make new cells from text after a semicolon.
 
 ## Contributing
 

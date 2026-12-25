@@ -327,6 +327,9 @@ pub fn to_json(items: &[Obligation]) -> String {
 /// Columns: `text,kind,modal,line_start,line_end,byte_start,byte_end,section`.
 /// See [`to_csv_with_ids`] for the id and duplicate-location columns.
 ///
+/// A field that a spreadsheet would read as a formula (starting `=`, `+`, `-`
+/// or `@`) is written with a leading `'`. JSON output keeps the original text.
+///
 /// ```
 /// let found = rfp_requirements::extract("The vendor shall comply.");
 /// let csv = rfp_requirements::to_csv(&found);
@@ -451,7 +454,19 @@ fn line_range(start: usize, end: usize) -> String {
     }
 }
 
+/// A spreadsheet reads a cell starting with one of these as a formula, so
+/// such a field gets a leading single quote (OWASP "CSV Injection").
 fn csv_field(s: &str) -> String {
+    const FORMULA_STARTS: [char; 10] = [
+        '=', '+', '-', '@', '\t', '\r', '\u{FF1D}', '\u{FF0B}', '\u{FF0D}', '\u{FF20}',
+    ];
+    let guarded;
+    let s = if s.starts_with(FORMULA_STARTS) {
+        guarded = format!("'{s}");
+        guarded.as_str()
+    } else {
+        s
+    };
     if s.contains([',', '"', '\n', '\r']) {
         format!("\"{}\"", s.replace('"', "\"\""))
     } else {
