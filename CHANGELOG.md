@@ -11,6 +11,14 @@ the API).
 
 - CI: CodeQL analysis of the Rust code on pull requests, pushes to main and weekly.
 
+## [0.3.1] - 2026-12-24
+
+No change to the library or its behavior; you can skip this release if you are on 0.3.0.
+
+### Changed
+
+- README: install from crates.io (`cargo install --locked rfp-requirements`) and status badges. The README shipped with 0.3.0 still said nothing was published and installed from git.
+
 ## [0.3.0] - 2026-12-10
 
 ### Changed
@@ -51,6 +59,7 @@ the API).
 ### Added
 - Placeholder crate with a smoke test. It did not extract anything.
 
-[Unreleased]: https://github.com/gchaitanyabharath9/rfp-requirements/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/gchaitanyabharath9/rfp-requirements/compare/v0.3.1...HEAD
+[0.3.1]: https://github.com/gchaitanyabharath9/rfp-requirements/releases/tag/v0.3.1
 [0.3.0]: https://github.com/gchaitanyabharath9/rfp-requirements/releases/tag/v0.3.0
 [0.2.0]: https://github.com/gchaitanyabharath9/rfp-requirements/compare/3f6c7da...6962f4c
