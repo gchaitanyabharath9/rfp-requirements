@@ -33,7 +33,8 @@ pub enum Kind {
     /// Something that must be done ("shall", "must", "is required to").
     Requirement,
     /// Something that must not be done ("shall not", "must not", "will not",
-    /// and "may not" when advisory classification is on).
+    /// "shall in no event", "is/are prohibited from", and "may not" when
+    /// advisory classification is on).
     Prohibition,
     /// Something that is recommended ("should", "should not"). Opt-in.
     Recommendation,
@@ -909,6 +910,8 @@ fn find_modal(s: &str, opts: &Options) -> Option<(Kind, &'static str)> {
         if eq(i, "shall") {
             return Some(if eq(i + 1, "not") {
                 (Kind::Prohibition, "shall not")
+            } else if eq(i + 1, "in") && eq(i + 2, "no") && eq(i + 3, "event") {
+                (Kind::Prohibition, "shall in no event")
             } else {
                 (Kind::Requirement, "shall")
             });
@@ -926,6 +929,14 @@ fn find_modal(s: &str, opts: &Options) -> Option<(Kind, &'static str)> {
             }
             if eq(i, "are") {
                 return Some((Kind::Requirement, "are required to"));
+            }
+        }
+        if eq(i + 1, "prohibited") && eq(i + 2, "from") {
+            if eq(i, "is") {
+                return Some((Kind::Prohibition, "is prohibited from"));
+            }
+            if eq(i, "are") {
+                return Some((Kind::Prohibition, "are prohibited from"));
             }
         }
         if eq(i, "will")

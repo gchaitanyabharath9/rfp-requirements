@@ -84,7 +84,7 @@ Each result has:
 | `id` | `REQ-` + 12 hex digits: FNV-1a hash of section heading and normalised text. Independent of position, so it survives edits elsewhere in the file; it changes if the sentence or its heading changes. |
 | `text` | the sentence with whitespace runs collapsed |
 | `kind` | `Requirement`, `Prohibition`; with `--advisory` also `Recommendation`, `Permission` |
-| `modal` | `shall`, `shall not`, `must`, `must not`, `is/are required to`, `will`, `will not`; with `--advisory` also `should`, `should not`, `may`, `may not` |
+| `modal` | `shall`, `shall not`, `must`, `must not`, `is/are required to`, `will`, `will not`, `shall in no event`, `is/are prohibited from`; with `--advisory` also `should`, `should not`, `may`, `may not` |
 | `line_start`, `line_end` | 1-based lines of the first and last byte |
 | `byte_start`, `byte_end` | `&input[byte_start..byte_end]` is the exact original span, line breaks included |
 | `section` | nearest preceding heading, or `null` |
@@ -133,7 +133,7 @@ API docs: `cargo doc --open`.
 - Sentence splitting is heuristic. An abbreviation at a real sentence end followed by a proper noun ("... in the U.S. Government facilities ...") is not split; uncommon abbreviations may split a sentence early.
 - A lettered number followed by a capitalised word is taken as a section number, so "F-35 Aircraft shall ..." loses "F-35" from the span ("F-35 aircraft" is fine).
 - Each sentence reports one modal; a sentence with "shall" and a later "must not" is one Requirement.
-- Not recognised: "shall in no event", "is prohibited from", "shall neither", "is responsible for"; `will` with other subjects; "may not" and "should" unless `--advisory` is on.
+- Not recognised: "in no event shall", "shall neither", "is responsible for"; `will` with other subjects; "may not" and "should" unless `--advisory` is on.
 - `--dedup` compares the whitespace-normalised text exactly (case and punctuation count).
 - Ids are equal for identical sentences under the same heading.
 - Markdown tables, code blocks, setext headings and block quotes get no special handling. Lone `\r` is not a line break.
