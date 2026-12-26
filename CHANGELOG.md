@@ -10,6 +10,12 @@ the API).
 ### Added
 
 - CI: CodeQL analysis of the Rust code on pull requests, pushes to main and weekly.
+- "is prohibited from" and "are prohibited from" are reported as Prohibition.
+
+### Changed
+
+- "shall in no event" is reported as Prohibition with modal `shall in no event`;
+  it was a Requirement with modal `shall`.
 
 ## [0.3.1] - 2026-12-24
 

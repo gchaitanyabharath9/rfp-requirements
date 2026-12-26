@@ -345,3 +345,29 @@ fn lettered_section_numbers() {
         ]
     );
 }
+
+#[test]
+fn prohibited_from_and_shall_in_no_event_are_prohibitions() {
+    let input = "The vendor is prohibited from reselling data.\n\
+                 Subcontractors ARE PROHIBITED FROM storing logs.\n\
+                 The vendor shall in no event\ndisclose the key.\n\
+                 The vendor is not prohibited from using email.\n";
+    let found = rfp_requirements::extract(input);
+    let got: Vec<_> = found
+        .iter()
+        .map(|o| (o.kind, o.modal.as_str(), o.line_start, o.line_end))
+        .collect();
+    use rfp_requirements::Kind::Prohibition;
+    assert_eq!(
+        got,
+        vec![
+            (Prohibition, "is prohibited from", 1, 1),
+            (Prohibition, "are prohibited from", 2, 2),
+            (Prohibition, "shall in no event", 3, 4),
+        ]
+    );
+    assert_eq!(
+        &input[found[2].byte_start..found[2].byte_end],
+        "The vendor shall in no event\ndisclose the key."
+    );
+}
