@@ -143,6 +143,10 @@ API docs: `cargo doc --open`.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md). In short: `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test`, and a test for every behaviour change. Changes are listed in [CHANGELOG.md](CHANGELOG.md).
 
+## Security
+
+Report vulnerabilities privately as described in [SECURITY.md](SECURITY.md), which also records the latest security scan and its known open items.
+
 ## Licence
 
 Apache-2.0. © Chaitanya Bharath Gopu.
